@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>温氏学院培训题库 - 刷题系统</title>
+<style>
+:root {
+  --primary: #C8202E;
+  --dark: #0D2340;
+  --bg: #f5f7fa;
+  --card: #fff;
+  --border: #e0e6ed;
+  --success: #27ae60;
+  --error: #e74c3c;
+  --warn: #f39c12;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: #333; min-height: 100vh; }
+.header { background: var(--dark); color: #fff; padding: 20px 24px; position: sticky; top: 0; z-index: 100; }
+.header h1 { font-size: 20px; font-weight: 600; }
+.header-sub { font-size: 13px; opacity: 0.7; margin-top: 4px; }
+.container { max-width: 800px; margin: 0 auto; padding: 20px 16px; }
+
+/* 统计栏 */
+.stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--card); border-radius: 12px; padding: 16px 12px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.stat-card .num { font-size: 28px; font-weight: 700; color: var(--primary); }
+.stat-card .label { font-size: 12px; color: #888; margin-top: 4px; }
+.stat-card .num.green { color: var(--success); }
+.stat-card .num.red { color: var(--error); }
+
+/* 模式切换 */
+.mode-tabs { display: flex; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.mode-tab { flex: 1; text-align: center; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; color: #888; }
+.mode-tab.active { background: var(--primary); color: #fff; }
+
+/* 章节选择 */
+.section-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+.section-card { background: var(--card); border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 2px solid transparent; }
+.section-card:hover { border-color: var(--primary); }
+.section-card .title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.section-card .meta { font-size: 12px; color: #888; }
+.section-card .count { display: inline-block; background: #f0f0f0; border-radius: 20px; padding: 2px 10px; font-size: 12px; margin-top: 6px; }
+
+/* 答题区 */
+.quiz-card { background: var(--card); border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); display: none; }
+.quiz-card.show { display: block; }
+.quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.quiz-num { font-size: 13px; color: #888; }
+.quiz-type { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #e8f0fe; color: var(--dark); font-weight: 500; }
+.quiz-type.multi { background: #fff3e0; color: #e65100; }
+.quiz-score { font-size: 12px; color: #888; }
+.quiz-question { font-size: 16px; line-height: 1.7; font-weight: 500; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15px; line-height: 1.5; }
+.option:hover { border-color: var(--primary); background: #fff5f5; }
+.option.selected { border-color: var(--primary); background: #fff5f5; }
+.option.correct { border-color: var(--success); background: #e8f8f0; }
+.option.wrong { border-color: var(--error); background: #fdecea; }
+.option.disabled { cursor: default; pointer-events: none; }
+.option .opt-label { width: 28px; height: 28px; border-radius: 50%; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.option.selected .opt-label { background: var(--primary); color: #fff; }
+.option.correct .opt-label { background: var(--success); color: #fff; }
+.option.wrong .opt-label { background: var(--error); color: #fff; }
+
+/* 答案区 */
+.answer-section { margin-top: 20px; padding: 16px; background: #f8f9fa; border-radius: 12px; display: none; }
+.answer-section.show { display: block; }
+.answer-section .your-answer { font-size: 14px; margin-bottom: 8px; }
+.answer-section .correct-answer { font-size: 14px; color: var(--success); font-weight: 600; }
+.answer-section .explanation { font-size: 13px; color: #666; margin-top: 10px; line-height: 1.6; }
+
+/* 按钮 */
+.btn-row { display: flex; gap: 10px; margin-top: 20px; }
+.btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: #b01a25; }
+.btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+.btn-secondary { background: #f0f0f0; color: #333; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #219150; }
+
+/* 进度条 */
+.progress-wrap { margin-bottom: 20px; }
+.progress-info { display: flex; justify-content: space-between; font-size: 13px; color: #888; margin-bottom: 8px; }
+.progress-bar { height: 6px; background: #e0e6ed; border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.4s ease; }
+
+/* 完成页 */
+.done-page { text-align: center; padding: 60px 20px; display: none; }
+.done-page.show { display: block; }
+.done-icon { font-size: 80px; margin-bottom: 20px; }
+.done-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+.done-sub { font-size: 16px; color: #888; margin-bottom: 30px; }
+.done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 30px; }
+.done-stat { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.done-stat .num { font-size: 32px; font-weight: 700; color: var(--primary); }
+.done-stat .label { font-size: 13px; color: #888; margin-top: 6px; }
+
+/* 设置区 */
+.settings { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.settings-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.setting-item:last-child { border-bottom: none; }
+.setting-item label { font-size: 14px; }
+.setting-item input[type="number"] { width: 70px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; text-align: center; }
+
+/* 导航 */
+.nav-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.nav-chip { padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: #fff; transition: all 0.2s; }
+.nav-chip:hover { border-color: var(--primary); }
+.nav-chip.current { background: var(--primary); color: #fff; border-color: var(--primary); }
+.nav-chip.done { background: var(--success); color: #fff; border-color: var(--success); }
+.nav-chip.wrong { background: var(--error); color: #fff; border-color: var(--error); }
+.nav-chip.skipped { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+/* 开始页 */
+.start-page { text-align: center; padding: 40px 20px; }
+.start-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.start-sub { font-size: 14px; color: #888; margin-bottom: 30px; }
+.start-total { background: var(--card); border-radius: 16px; padding: 30px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 20px; }
+.start-total .big-num { font-size: 64px; font-weight: 800; color: var(--primary); }
+.start-total .big-label { font-size: 16px; color: #888; margin-top: 8px; }
+.section-list { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 20px; text-align: left; }
+.section-list h3 { padding: 14px 16px; font-size: 14px; background: var(--dark); color: #fff; }
+.section-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+.section-item:last-child { border-bottom: none; }
+.section-item:hover { background: #f8f9fa; }
+.section-item .si-name { font-size: 14px; font-weight: 500; }
+.section-item .si-count { font-size: 12px; color: #888; }
+
+/* 响应式 */
+@media (max-width: 480px) {
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .section-grid { grid-template-columns: 1fr; }
+  .done-stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📖 温氏学院培训题库</h1>
+  <div class="header-sub">支持顺序练习 · 随机刷题 · 背题模式</div>
+</div>
+
+<div class="container">
+  <!-- 开始页 -->
+  <div class="start-page" id="startPage">
+    <div class="start-title">🎯 题库总览</div>
+    <div class="start-sub">选择练习模式，开始刷题</div>
+    <div class="start-total">
+      <div class="big-num" id="totalCount">0</div>
+      <div class="big-label">道题目</div>
+    </div>
+    <div class="section-list" id="sectionList"></div>
+    <div class="settings">
+      <div class="settings-title">⚙️ 练习设置</div>
+      <div class="setting-item">
+        <label>每组题目数量</label>
+        <input type="number" id="setCount" value="20" min="5" max="200">
+      </div>
+      <div class="setting-item">
+        <label>随机打乱题目</label>
+        <label style="position:relative;display:inline-block;width:48px;height:26px;">
+          <input type="checkbox" id="setShuffle" checked style="display:none;">
+          <span class="toggle" id="toggleShuffle" style="position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:13px;transition:.3s;">
+            <span style="position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.3s;"></span>
+          </span>
+        </label>
+      </div>
+      <div class="setting-item">
+        <label>背题模式（直接显示答案）</label>
+        <label style="position:relative;display:inline-block;width:48px;height:26px;">
+          <input type="checkbox" id="setReview" style="display:none;">
+          <span class="toggle" id="toggleReview" style="position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:13px;transition:.3s;">
+            <span style="position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.3s;"></span>
+          </span>
+        </label>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()" style="width:100%;">🚀 开始练习</button>
+  </div>
+
+  <!-- 练习区 -->
+  <div class="quiz-card" id="quizCard">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="progressText">0 / 0</span>
+        <span id="scoreText">正确率 0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="quiz-header">
+      <span class="quiz-num" id="quizNum">#1</span>
+      <span class="quiz-type" id="quizType">单选题</span>
+      <span class="quiz-score" id="quizScore">2分</span>
+    </div>
+    <div class="quiz-question" id="quizQuestion"></div>
+    <div class="options" id="options"></div>
+    <div class="answer-section" id="answerSection">
+      <div class="your-answer" id="yourAnswer"></div>
+      <div class="correct-answer" id="correctAnswer"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="skipQuestion()">⏭️ 跳过</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" disabled>下一题</button>
+      <button class="btn btn-success" id="submitBtn" onclick="submitAnswer()">✓ 确认答案</button>
+    </div>
+    <div class="nav-row" id="navRow"></div>
+  </div>
+
+  <!-- 完成页 -->
+  <div class="done-page" id="donePage">
+    <div class="done-icon">🎉</div>
+    <div class="done-title">练习完成！</div>
+    <div class="done-sub" id="doneSub"></div>
+    <div class="done-stats">
+      <div class="done-stat">
+        <div class="num" id="doneTotal">0</div>
+        <div class="label">总题数</div>
+      </div>
+      <div class="done-stat">
+        <div class="num green" id="doneCorrect">0</div>
+        <div class="label">正确</div>
+      </div>
+      <div class="done-stat">
+        <div class="num red" id="doneWrong">0</div>
+        <div class="label">错误</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="restartQuiz()">🔄 再练一次</button>
+      <button class="btn btn-success" id="retryWrongBtn" onclick="retryWrongQuestions()" style="display:none;">📝 错题再练</button>
+      <button class="btn btn-secondary" onclick="backToStart()">📚 返回题库</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 题库数据 =====
+const QUIZZES = [
+
+// 章节1：温氏企业文化 (PDF)
+{ id: 1, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，践行齐创共享，（）',
+  options: ['A. 警惕故步自封', 'B. 远离不良嗜好', 'C. 避免猜疑隔阂', 'D. 鄙视坐享其成'],
+  answer: 'D' },
+{ id: 2, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，（）警惕故步自封。',
+  options: ['A. 坚持求真务实', 'B. 崇尚学习创新', 'C. 践行齐创共享', 'D. 增进互助合作'],
+  answer: 'B' },
+{ id: 3, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，（）远离不良嗜好。',
+  options: ['A. 坚持求真务实', 'B. 崇尚学习创新', 'C. 践行齐创共享', 'D. 培养高尚情操'],
+  answer: 'D' },
+{ id: 4, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，确保知人善任，（）',
+  options: ['A. 警惕故步自封', 'B. 力戒庇亲护短', 'C. 避免猜疑隔阂', 'D. 鄙视坐享其成'],
+  answer: 'B' },
+{ id: 5, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，（）反对奢侈浪费。',
+  options: ['A. 崇尚学习创新', 'B. 践行齐创共享', 'C. 培养高尚情操', 'D. 倡导勤俭节约'],
+  answer: 'D' },
+{ id: 6, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，荣于奉献担当，（）',
+  options: ['A. 耻于居功诿过', 'B. 抵制负面能量', 'C. 杜绝贪污腐败', 'D. 摒弃虚假浮夸'],
+  answer: 'A' },
+{ id: 7, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，强化廉洁奉公，（）',
+  options: ['A. 耻于居功诿过', 'B. 抵制负面能量', 'C. 杜绝贪污腐败', 'D. 摒弃虚假浮夸'],
+  answer: 'C' },
+{ id: 8, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，（）摒弃虚假浮夸。',
+  options: ['A. 强化廉洁奉公', 'B. 坚持求真务实', 'C. 增进互助合作', 'D. 确保知人善任'],
+  answer: 'B' },
+{ id: 9, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，（）避免猜疑隔阂。',
+  options: ['A. 强化廉洁奉公', 'B. 坚持求真务实', 'C. 增进互助合作', 'D. 确保知人善任'],
+  answer: 'C' },
+{ id: 10, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏十大正气观中强调，宣扬企业正气，（）',
+  options: ['A. 避免猜疑隔阂', 'B. 抵制负面能量', 'C. 力戒庇亲护短', 'D. 远离不良嗜好'],
+  answer: 'B' },
+{ id: 11, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温志芬董事长提出，温氏干部员工要保持思想定力，增强三信，即',
+  options: ['A. 信仰', 'B. 信念', 'C. 信心', 'D. 信用'],
+  answer: 'ABC' },
+{ id: 12, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '强化三个意识，就是在强调责任文化，三个意识是指',
+  options: ['A. 当家人意识', 'B. 牵头人意识', 'C. 合伙人意识', 'D. 主人翁意识'],
+  answer: 'ABD' },
+{ id: 13, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温志芬董事长提出，强化企业管理，要用活四项工具。四项管理工具具体是指',
+  options: ['A. 思想', 'B. 激励', 'C. 考评', 'D. 内压', 'E. 监督'],
+  answer: 'ABDE' },
+{ id: 14, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的经营原则是',
+  options: ['A. 立足国内，面向国际', 'B. 精诚合作，齐创美满生活', 'C. 稳健发展、风险可控', 'D. 于企业有担当，于社会有作为'],
+  answer: 'C' },
+{ id: 15, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的产业布局是',
+  options: ['A. 实现业务持续增长，构建协同高效的生态圈', 'B. 立足国内，面向国际', 'C. 温氏食品，人人有份', 'D. 稳健发展、风险可控'],
+  answer: 'B' },
+{ id: 16, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏企业战略要素中的实现路径是',
+  options: ['A. 立足国内，面向国际', 'B. 精诚合作，齐创美满生活', 'C. 稳健发展、风险可控', 'D. 内生发展为主，外延合作为辅'],
+  answer: 'D' },
+{ id: 17, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的企业愿景是',
+  options: ['A. 温氏食品，人人有份', 'B. 精诚合作，齐创美满生活', 'C. 于企业有担当，于社会有作为', 'D. 千亿企业，百年温氏，打造世界一流的农牧食品集团'],
+  answer: 'D' },
+{ id: 18, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的企业使命是',
+  options: ['A. 精诚合作，齐创美满生活', 'B. 于企业有担当，于社会有作为', 'C. 温氏食品，人人有份', 'D. 千亿企业，百年温氏，打造世界一流的农牧食品集团'],
+  answer: 'C' },
+{ id: 19, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的业务目标是',
+  options: ['A. 立足国内，面向国际', 'B. 千亿企业，百年温氏', 'C. 内生发展为主，外延合作为辅', 'D. 实现业务持续增长，构建协同高效的生态圈'],
+  answer: 'D' },
+{ id: 20, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏的核心价值观是',
+  options: ['A. 于企业有担当，于社会有作为', 'B. 温氏食品，人人有份', 'C. 千亿企业，百年温氏', 'D. 精诚合作，齐创美满生活'],
+  answer: 'A' },
+{ id: 21, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏企业文化 的核心理念是',
+  options: ['A. 温氏食品，人人有份', 'B. 精诚合作，齐创美满生活', 'C. 于企业有担当，于社会有作为', 'D. 千亿企业，百年温氏'],
+  answer: 'B' },
+{ id: 22, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏人的精神总纲是',
+  options: ['A. 精诚合作，各尽所能', 'B. 用科学，办实事，争进步，求效益', 'C. 文明礼貌，胸怀宽广，磊落光明', 'D. 同呼吸，共命运，齐创美满生活'],
+  answer: 'A' },
+{ id: 23, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏人的行为准则是',
+  options: ['A. 精诚合作，各尽所能', 'B. 用科学，办实事，争进步，求效益', 'C. 文明礼貌，胸怀广阔，磊落光明', 'D. 同呼吸，共命运，齐创美满生活'],
+  answer: 'B' },
+{ id: 24, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏人的道德准则是',
+  options: ['A. 精诚合作，各尽所能', 'B. 用科学，办实事，争进步，求效益', 'C. 文明礼貌，胸怀宽广，磊落光明', 'D. 同呼吸，共命运，齐创美满生活'],
+  answer: 'C' },
+{ id: 25, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏人的信念准则和奋斗目标是',
+  options: ['A. 精诚合作，各尽所能', 'B. 用科学，办实事，争进步，求效益', 'C. 文明礼貌，胸怀广阔，磊落光明', 'D. 同呼吸，共命运，齐创美满生活'],
+  answer: 'D' },
+{ id: 26, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏股份上市时间是',
+  options: ['A. 2011年3月8日', 'B. 2011年11月2日', 'C. 2015年3月8日', 'D. 2015年11月2日'],
+  answer: 'D' },
+{ id: 27, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '温氏"七户八股"开始创业是在哪一年？',
+  options: ['A. 1980年', 'B. 1983年', 'C. 1986年', 'D. 1993年'],
+  answer: 'B' },
+{ id: 28, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '（）年，温氏开始与华南农业大学动物科学系签订长期技术合作协议，开创业"产、学、研"合作之先河。',
+  options: ['A. 1983年', 'B. 1986年', 'C. 1992年', 'D. 1995年'],
+  answer: 'C' },
+{ id: 29, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '（）是企业可持续发展的根本和内在驱动力',
+  options: ['A. 文化驱动', 'B. 模式驱动', 'C. 技术驱动', 'D. 责任驱动'],
+  answer: 'A' },
+{ id: 30, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '（）集团正式改名为温氏食品集团股份有限公司',
+  options: ['A. 1993年', 'B. 2015年', 'C. 2018年', 'D. 2020年'],
+  answer: 'C' },
+{ id: 31, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '"民食为天，食唯安鲜"是我们的（）。',
+  options: ['A. 企业愿景', 'B. 品牌使命', 'C. 企业使命', 'D. 核心价值观'],
+  answer: 'B' },
+{ id: 32, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '（）要有当家人意识。',
+  options: ['A. 业务板块负责人', 'B. 业务线条负责人', 'C. 全体温氏人', 'D. 基层员工'],
+  answer: 'C' },
+{ id: 33, section: 1, secName: '温氏企业文化', type: 'single', score: 2,
+  question: '（）要有牵头人意识。',
+  options: ['A. 业务板块负责人', 'B. 业务线条负责人', 'C. 全体温氏人', 'D. 基层员工'],
+  answer: 'B' },
+{ id: 34, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温鹏程名誉董事长提出的温氏干部三个要包括',
+  options: ['A. 要继续保持温氏人勤劳实干的优良传统和作风', 'B. 要具备管理现代企业的综合能力', 'C. 要有干一番事业的精神境界', 'D. 要以客户为中心，以奋斗者为本'],
+  answer: 'ABC' },
+{ id: 35, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '三考是集团近年提出的增强内压的管理工具，三考包括',
+  options: ['A. 考评', 'B. 考核', 'C. 考试', 'D. 考勤'],
+  answer: 'ABC' },
+{ id: 36, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '为落实全面从严治企，集团2021年发布了"三询"工作制度。其中，三询包括',
+  options: ['A. 函询', 'B. 视询', 'C. 召询', 'D. 查询'],
+  answer: 'ABC' },
+{ id: 37, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '为深化从严治企，营造风清气正氛围，集团推行了"三勉"谈话工作制度。"三勉"是指',
+  options: ['A. 励勉', 'B. 勤勉', 'C. 劝勉', 'D. 诫勉'],
+  answer: 'ACD' },
+{ id: 38, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温氏坚持齐创共享，内外部按照两个"五五分享"原则进行利益分享，即',
+  options: ['A. 公司与农户五五分', 'B. 股东与员工五五分', 'C. 农户与员工五五分', 'D. 公司与合作者五五分'],
+  answer: 'AB' },
+{ id: 39, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '集团坚持"三个不放松"，即',
+  options: ['A. 坚持从严治企不放松', 'B. 坚持生产稳定不放松', 'C. 坚持降本增效不放松', 'D. 坚持高速发展不放松'],
+  answer: 'ABC' },
+{ id: 40, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '集团要求干部要读懂并用好"六张表"即"财务三张表"和"运营三张表"。下列属于财务三张表的是',
+  options: ['A. 现金流量表', 'B. 损益表（利润表）', 'C. 业务经营数据表', 'D. 资产负债表'],
+  answer: 'ABD' },
+{ id: 41, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '下列属于运营三张表的是',
+  options: ['A. 企业管理状态表', 'B. 现金流量表', 'C. 业务经营数据表', 'D. 生产技术指标表'],
+  answer: 'ACD' },
+{ id: 42, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温氏的16字创享分配理念包括',
+  options: ['A. 齐创共享', 'B. 先创后享', 'C. 多创多享', 'D. 边创边享', 'E. 常创长享'],
+  answer: 'ABCE' },
+{ id: 43, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温志芬董事长指出，过去部分干部队伍存在"三多三少"的不良现象。"三多三少"具体表现在',
+  options: ['A. 讲工作多，讲思想少', 'B. 讲别人多，讲自己少', 'C. 讲分享多，讲奉献少', 'D. 讲外部多，讲内部少'],
+  answer: 'ABC' },
+{ id: 44, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温志芬董事长提出，各级当家人要不断培养和提升当家人的三种能力，包括',
+  options: ['A. 领导能力', 'B. 经营能力', 'C. 业务能力', 'D. 记忆能力'],
+  answer: 'ABC' },
+{ id: 45, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温志芬董事长指出，作为牵头人要着力提升四方面能力，除了专业能力，还包括哪三项',
+  options: ['A. 领军能力', 'B. 协调能力', 'C. 发现能力', 'D. 记忆能力'],
+  answer: 'ABC' },
+{ id: 46, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温氏人精诚合作，齐创美满生活，致力于让温氏干部员工实现"五个更"。包含工作更有保障，下列属于"五个更"的表述还有',
+  options: ['A. 工作生活环境更和谐', 'B. 薪酬福利更优厚', 'C. 发展机会更多', 'D. 社会地位更高'],
+  answer: 'ABCD' },
+{ id: 47, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '以下哪些是温氏精神的具体内容',
+  options: ['A. 精诚合作，各尽所能', 'B. 用科学，办实事，争进步，求效益', 'C. 文明礼貌，胸怀广阔，磊落光明', 'D. 同呼吸，共命运，齐创美满生活'],
+  answer: 'ABCD' },
+{ id: 48, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '下面哪些表述符合集团的用人留人政策',
+  options: ['A. 能上能下', 'B. 干部竞聘', 'C. 待遇留人、事业留人、感情留人', 'D. 论资排辈', 'E. 提拔红线：有不良嗜好的、对企业不忠诚、婚姻家庭关系不稳定的'],
+  answer: 'ABCE' },
+{ id: 49, section: 1, secName: '温氏企业文化', type: 'multi', score: 2,
+  question: '温氏发展的四大驱动力包括文化驱动和',
+  options: ['A. 创新驱动', 'B. 模式驱动', 'C. 技术驱动', 'D. 责任驱动'],
+  answer: 'BCD' },
+{ id: 50, section: 1, secName: '温氏企业文化', type: 'multi', score: 0,
+  question: '下列哪些表述符合集团的责任文化',
+  options: ['A. 强化三个意识就是强调责任文化', 'B. 各司其职，各负其责', 'C. 视而求变', 'D. 美满生活需要全体温氏人齐创共享，先创后享', 'E. 善于补台，篮球队理论'],
+  answer: 'ABCDE' },
+{ id: 51, section: 1, secName: '温氏企业文化', type: 'multi', score: 3,
+  question: '集团提出强化三个意识，以下哪些表述符合三个意识',
+  options: ['A. 反对以权力不足为借口，无法履行当家人责任的观点', 'B. 反对以上级不重视为借口，无法提升线条工作水平的观点', 'C. 反对越级汇报，破坏层级管理的观点', 'D. 反对打工心态，对企业好坏漠不关心的观点'],
+  answer: 'ABD' },
+{ id: 52, section: 1, secName: '温氏企业文化', type: 'multi', score: 3,
+  question: '以下哪些表述符合集团提出的"三信"',
+  options: ['A. 温氏人的信仰是温氏企业文化，精诚合作，齐创美满生活', 'B. 温氏人的信念是千亿企业，百年温氏', 'C. 温氏人的信誉是合作共赢，环境和谐', 'D. 温氏人的信心是重振雄风，再创辉煌'],
+  answer: 'ABD' },
+{ id: 53, section: 1, secName: '温氏企业文化', type: 'multi', score: 3,
+  question: '以下哪些表述符合集团当家人的责任文化',
+  options: ['A. 对员工就业和收入负责、对员工身心健康负责', 'B. 对自己的职业收入和家庭负责', 'C. 对社会负责', 'D. 对组织的信任负责', 'E. 对股东的投资回报负责'],
+  answer: 'ABCDE' },
+{ id: 54, section: 1, secName: '温氏企业文化', type: 'multi', score: 3,
+  question: '以下哪些表述符合集团牵头人的责任文化',
+  options: ['A. 对集团在行业的技术地位负责', 'B. 对单位技术指标在集团内部排名负责', 'C. 对单位内控技术指标负责', 'D. 对培养技术梯队负责'],
+  answer: 'ABCD' },
+{ id: 55, section: 1, secName: '温氏企业文化', type: 'multi', score: 3,
+  question: '以下哪些表述符合集团主人翁的责任文化',
+  options: ['A. 按质按量，完成工作', 'B. 视而求变，勇于作为', 'C. 主动担当，帮助同事', 'D. 严于律己，学习创新'],
+  answer: 'ABCD' },
+{ id: 56, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》适用于集团所有干部，是干部（）等方面的基本要求与指导原则',
+  options: ['A. 品德', 'B. 能力', 'C. 行动', 'D. 行为', 'E. 业务', 'F. 业绩'],
+  answer: 'ABDF' },
+{ id: 57, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '集团公司发布《温氏干部标准》的目的是',
+  options: ['A. 进一步推进责任文化体系建设', 'B. 清晰当家人意识、牵头人意识、主人翁意识的行为指引', 'C. 加强温氏干部作风建设', 'D. 打造一支实干型、创新型、学习型的高素质精英干部队伍', 'E. 强化温氏持续发展的内在核心驱动力'],
+  answer: 'ABCDE' },
+{ id: 58, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中的品德标准，具体包含（）内容',
+  options: ['A. 忠诚担当', 'B. 廉洁正气', 'C. 大局为重', 'D. 敬业奉献', 'E. 专注务实'],
+  answer: 'ABDE' },
+{ id: 59, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中的能力标准，具体包含（）内容',
+  options: ['A. 能岗匹配', 'B. 沟通有方', 'C. 执行有力', 'D. 身心抗逆', 'E. 自我提升'],
+  answer: 'ABDE' },
+{ id: 60, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中的行为标准，具体包含（）内容',
+  options: ['A. 执行有力', 'B. 身心抗逆', 'C. 身先士卒', 'D. 工作进取', 'E. 大局为重'],
+  answer: 'ACDE' },
+{ id: 61, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中的业绩标准，具体包含（）内容',
+  options: ['A. 目标必达', 'B. 团队奋进', 'C. 骨干成长', 'D. 工作进取', 'E. 环境和谐'],
+  answer: 'ABCE' },
+{ id: 62, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '对企业忠诚，对工作有担当，是对干部品德的核心要求。《温氏干部标准》中关于"忠诚担当"的内涵包含',
+  options: ['A. 忠于文化', 'B. 专注尽责', 'C. 忠于企业', 'D. 忠于职守', 'E. 勇于担责'],
+  answer: 'ACDE' },
+{ id: 63, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '不谋私、不腐败是干部最基本的道德底线。《温氏干部标准》中关于"廉洁正气"的内涵包含',
+  options: ['A. 廉洁无私', 'B. 洁身自好', 'C. 忠于企业', 'D. 坚持原则', 'E. 勇于担责'],
+  answer: 'ABD' },
+{ id: 64, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '敬业奉献精神，是干部品德的关键体现。《温氏干部标准》中关于"敬业奉献"的内涵包含',
+  options: ['A. 忠于企业', 'B. 勇于担责', 'C. 爱岗敬业', 'D. 甘于奉献', 'E. 坚持原则'],
+  answer: 'CD' },
+{ id: 65, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"专注务实"的内涵包含',
+  options: ['A. 锐意进取', 'B. 爱岗敬业', 'C. 主动学习', 'D. 专注尽责', 'E. 务实诚信'],
+  answer: 'DE' },
+{ id: 66, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '能岗匹配要求温氏干部要',
+  options: ['A. 精通业务', 'B. 善于经营', 'C. 专注尽责', 'D. 胸怀广阔', 'E. 任人唯贤'],
+  answer: 'ABE' },
+{ id: 67, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '要做到沟通有方，需要',
+  options: ['A. 向上沟通', 'B. 向下沟通', 'C. 协同沟通', 'D. 胸怀广阔', 'E. 辅导培训'],
+  answer: 'ABCD' },
+{ id: 68, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"身心抗逆"的内涵包含',
+  options: ['A. 胸怀广阔', 'B. 积极向上', 'C. 身心抗逆', 'D. 能上能下', 'E. 不畏艰难'],
+  answer: 'BCD' },
+{ id: 69, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"自我提升"的内涵包含',
+  options: ['A. 主动学习', 'B. 积极向上', 'C. 学以致用', 'D. 辅导培训', 'E. 深入基层'],
+  answer: 'ACD' },
+{ id: 70, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"执行有力"的内涵包含',
+  options: ['A. 有令必行', 'B. 不畏艰难', 'C. 业绩必达', 'D. 勤干巧干', 'E. 齐心协力'],
+  answer: 'AD' },
+{ id: 71, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '干部的率先垂范、以身作则是团队战斗力的根本保障。《温氏干部标准》中关于"身先士卒"的内涵包含',
+  options: ['A. 能上能下', 'B. 严于律己', 'C. 率先垂范', 'D. 坚持原则', 'E. 深入基层'],
+  answer: 'BCD' },
+{ id: 72, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"工作进取"的内涵包含',
+  options: ['A. 激发活力', 'B. 率先垂范', 'C. 学以致用', 'D. 积极向上', 'E. 锐意进取'],
+  answer: 'AE' },
+{ id: 73, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"大局为重"的内涵包含',
+  options: ['A. 眼光长远', 'B. 顾全大局', 'C. 胸怀广阔', 'D. 坚持原则', 'E. 齐心协力'],
+  answer: 'AB' },
+{ id: 74, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"目标必达"的内涵包含',
+  options: ['A. 不畏艰难', 'B. 勤干巧干', 'C. 任务必成', 'D. 业绩必达', 'E. 互帮互助'],
+  answer: 'CD' },
+{ id: 75, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"团队奋进"的内涵包含',
+  options: ['A. 胸怀广阔', 'B. 能力互补', 'C. 不畏艰难', 'D. 齐心协力', 'E. 互帮互助'],
+  answer: 'BCD' },
+{ id: 76, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"骨干成长"的内涵包含',
+  options: ['A. 主动学习', 'B. 发掘人才', 'C. 培养人才', 'D. 互帮互助', 'E. 齐心协力'],
+  answer: 'BCD' },
+{ id: 77, section: 1, secName: '温氏干部标准', type: 'multi', score: 2,
+  question: '《温氏干部标准》中关于"环境和谐"的内涵包含',
+  options: ['A. 外部和谐', 'B. 内部和谐', 'C. 互帮互助', 'D. 广泛支持', 'E. 深入基层'],
+  answer: 'ABD' },
+
+// 百年温氏蓝图
+{ id: 78, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图包括',
+  options: ['A. 愿景', 'B. 价值', 'C. 业务', 'D. 基础', 'E. 基石'],
+  answer: 'ABCDE' },
+{ id: 79, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图的意义在于发挥了"（）引导方向"的重要作用',
+  options: ['A. 内聚人心', 'B. 外树形象', 'C. 经营有方', 'D. 密切产学'],
+  answer: 'AB' },
+{ id: 80, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，立足四大基石的是',
+  options: ['A. 特色国情', 'B. 农牧食品', 'C. 企业文化', 'D. 党建引领', 'E. 经营逻辑'],
+  answer: 'ABCE' },
+{ id: 81, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，夯实四大类基础，包括',
+  options: ['A. 治理', 'B. 模式', 'C. 管理', 'D. 运营', 'E. 价值'],
+  answer: 'ABCD' },
+{ id: 82, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，治理基础4个内涵包括',
+  options: ['A. 战略稳健', 'B. 组织科学', 'C. 运作规范', 'D. 内控严谨', 'E. 党建引领'],
+  answer: 'ABCE' },
+{ id: 83, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，模式基础4个内涵包括',
+  options: ['A. 集中供应', 'B. 技术先进', 'C. 主营批发', 'D. 联农共富', 'E. 密切产学'],
+  answer: 'ACDE' },
+{ id: 84, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，管理基础4个内涵包括',
+  options: ['A. 运作规范', 'B. 人资活力', 'C. 财经安全', 'D. 数字互联', 'E. 内控严谨'],
+  answer: 'BCDE' },
+{ id: 85, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '百年温氏蓝图中，运营基础3个内涵包括',
+  options: ['A. 生产高效', 'B. 联农共富', 'C. 技术先进', 'D. 经营有方', 'E. 内控严谨'],
+  answer: 'ACD' },
+{ id: 86, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，稳健发展的业务类包括',
+  options: ['A. 升级业务', 'B. 养殖主业', 'C. 配套业务', 'D. 主营业务'],
+  answer: 'ABC' },
+{ id: 87, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，养殖主业包括',
+  options: ['A. 养猪业', 'B. 肉鸡业', 'C. 水禽业', 'D. 食品业', 'E. 动保业', 'F. 蛋鸡业'],
+  answer: 'ABCF' },
+{ id: 88, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，升级业务包括',
+  options: ['A. 水禽业', 'B. 食品业', 'C. 鲜品业', 'D. 装备业', 'E. 动保业'],
+  answer: 'BCD' },
+{ id: 89, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，配套业务包括',
+  options: ['A. 动保业', 'B. 投资业', 'C. 食品业', 'D. 相关业', 'E. 蛋鸡业'],
+  answer: 'ABD' },
+{ id: 90, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，价值层包括',
+  options: ['A. 社会责任先锋', 'B. 资本市场恒星', 'C. 三产融合龙头', 'D. 十万人级就业', 'E. 百亿元级效益', 'F. 千万吨级产品'],
+  answer: 'ABCDEF' },
+{ id: 91, section: 1, secName: '百年温氏蓝图', type: 'multi', score: 2,
+  question: '在百年温氏蓝图中，愿景层包括',
+  options: ['A. 精诚合作，齐创美满生活', 'B. 千亿企业', 'C. 百年温氏', 'D. 世界一流'],
+  answer: 'ABCD' },
+
+// ===== 章节2：管理能力提升（题库.docx - 1-85题）=====
+{ id: 101, section: 2, secName: '管理能力提升', type: 'single', score: 5,
+  question: '复盘的四个阶段中，哪一个阶段是"看事实"？',
+  options: ['A. 系统扫描', 'B. 回顾历程', 'C. 分析原因', 'D. 总结经验'],
+  answer: 'B' },
+{ id: 102, section: 2, secName: '管理能力提升', type: 'multi', score: 5,
+  question: '在复盘的"分析原因"阶段，可能遇到的挑战包括哪些？',
+  options: ['A. 参与者的经验水平和业务能力', 'B. 团队的认知边界', 'C. 找"替罪羊"的习惯'],
+  answer: 'ABC' },
+{ id: 103, section: 2, secName: '管理能力提升', type: 'single', score: 5,
+  question: '复盘的真正作用是什么？',
+  options: ['A. 定责', 'B. 推动目标达成', 'C. 增强团队幸福感'],
+  answer: 'B' },
+{ id: 104, section: 2, secName: '管理能力提升', type: 'single', score: 5,
+  question: '在复盘的"分析原因"阶段，使用逻辑树的目的是为了什么？',
+  options: ['A. 确定责任归属', 'B. 记录和整理有价值的观点', 'C. 拆解和梳理问题的原因', 'D. 制定行动计划'],
+  answer: 'C' },
+{ id: 105, section: 2, secName: '管理能力提升', type: 'multi', score: 5,
+  question: '复盘可以由哪些形式进行？',
+  options: ['A. 个人的反思式复盘', 'B. 两个人的对话式复盘', 'C. 团队复盘研讨'],
+  answer: 'ABC' },
+{ id: 106, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '以下哪一项不属于心理资本的四个要素？',
+  options: ['A. 希望', 'B. 自我效能', 'C. 情商', 'D. 复原力'],
+  answer: 'C' },
+{ id: 107, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '成长型思维者更倾向于设定哪种类型的目标？',
+  options: ['A. 表现型目标', 'B. 学习型目标', 'C. 避免式目标', 'D. 竞争型目标'],
+  answer: 'B' },
+{ id: 108, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '心理资本的四个核心要素缩写为：',
+  options: ['A. HERO', 'B. SMART', 'C. SWOT', 'D. GROW'],
+  answer: 'A' },
+{ id: 109, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '斯涅克的"黄金圈"法则包括哪三个层次？',
+  options: ['A. Why（为何要做）-How（要如何做）-What（该做什么）', 'B. What-How-Why', 'C. Why-What-How', 'D. How-Why-What'],
+  answer: 'A' },
+{ id: 110, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '目标设定理论强调哪两点？',
+  options: ['A. 目标明确且清晰', 'B. 目标具有挑战性', 'C. 目标模糊更易激励', 'D. 反馈不重要'],
+  answer: 'AB' },
+{ id: 111, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '同频中的"统一目标"主要解决：',
+  options: ['A. 沟通问题', 'B. 行动问题', 'C. 认知共识问题', 'D. 行动协同问题'],
+  answer: 'C' },
+{ id: 112, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '高韧性团队"共情"的核心作用是？',
+  options: ['A. 避免任何冲突', 'B. 建立心理安全的沟通与信任基础', 'C. 快速完成任务', 'D. 强化领导权威'],
+  answer: 'B' },
+{ id: 113, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '团队韧性与个体韧性的本质区别是？',
+  options: ['A. 团队韧性是个体韧性的简单相加', 'B. 团队韧性通过成员协作形成动态平衡的集体能力', 'C. 个体韧性更具有重要意义', 'D. 相较于个体韧性，团队韧性无法培养'],
+  answer: 'B' },
+{ id: 114, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '高韧性团队"聚能"中的赋能类型包括？',
+  options: ['A. 结构赋能（组织授权）', 'B. 心理赋能（效能感/意义感）', 'C. 物质赋能（奖金激励）', 'D. 技术赋能（工具提供）'],
+  answer: 'AB' },
+{ id: 115, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '打造"同频"能力的具体方法包括？',
+  options: ['A. 将战略目标细化为可量化的年度任务', 'B. 建立"站会三问"信息同步机制', 'C. 强制要求成员绝对服从领导决策', 'D. 用"目标偏差矩阵"动态调整任务优先级'],
+  answer: 'ABD' },
+{ id: 116, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '3Q金字塔中，哪一项指的是领导者在面对困境时的处理能力？',
+  options: ['A. 智商(IQ)', 'B. 情商(EQ)', 'C. 逆商(AQ)', 'D. 领导商(LQ)'],
+  answer: 'C' },
+{ id: 117, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '以下哪个选项不是提升韧性领导力的方法？',
+  options: ['A. 增强个人韧性', 'B. 提高领导力', 'C. 构建韧性团队', 'D. 减少团队沟通'],
+  answer: 'D' },
+{ id: 118, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪些是韧性领导者应具备的个人特质？',
+  options: ['A. 坚毅的品格', 'B. 描绘愿景的能力', 'C. 积极乐观的心态', 'D. 高效的自我管理'],
+  answer: 'ABCD' },
+{ id: 119, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪些方法可以帮助个人增强韧性？',
+  options: ['A. 培养抗压能力', 'B. 提高复原能力', 'C. 保持身心健康', 'D. 持续学习'],
+  answer: 'ABCD' },
+{ id: 120, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '以下哪项不属于组织韧性的硬能力？',
+  options: ['A. 战略韧性', 'B. 资源韧性', 'C. 个人心理韧性', 'D. 制度韧性'],
+  answer: 'C' },
+{ id: 121, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '组织韧性的"反超力"主要体现在哪个方面？',
+  options: ['A. 组织能够预测外部冲击的能力', 'B. 组织在反弹基础上寻求未来发展的机会', 'C. 组织能够承受挫折、压力和打击的能力', 'D. 组织在危机中快速恢复营运状态的能力'],
+  answer: 'B' },
+{ id: 122, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪些选项属于个人心理韧性的表现？',
+  options: ['A. 员工在逆境时不卑不亢，保持积极向上的心态', 'B. 组织战略具有前瞻性', 'C. 员工具有清晰的愿景和专业的知识储备', 'D. 企业与外部利益相关者建立互惠互赖的合作关系'],
+  answer: 'AC' },
+{ id: 123, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '形成组织韧性的过程可以分为哪三个阶段？',
+  options: ['A. 逆境前，组织在制度体系、资源储备等方面进行准备', 'B. 逆境中，组织的任务是调整和创新', 'C. 逆境后，组织进行反弹恢复和反超改进', 'D. 逆境中，组织迅速实现反弹恢复和反超改进'],
+  answer: 'ABC' },
+{ id: 124, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪些选项有助于组织在逆境中进行调整和创新？',
+  options: ['A. 决策可以随机应变', 'B. 信息可以被及时有效地分享和处理', 'C. 员工能够开放地交流想法和情绪', 'D. 通过积极创新来应对不确定性'],
+  answer: 'ABCD' },
+{ id: 125, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '冰山模型中的"行为趋势"指的是什么？',
+  options: ['A. 特定时间的故事', 'B. 随时间重复出现的规律', 'C. 系统的结构', 'D. 根深蒂固的信念或假设'],
+  answer: 'B' },
+{ id: 126, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '因果回路图由以下哪些元素组成？',
+  options: ['A. 变量', 'B. 因果链', 'C. 循环回路', 'D. 时间序列'],
+  answer: 'ABC' },
+{ id: 127, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '根据冰山模型，以下哪项不是解决问题的层次？',
+  options: ['A. 转变心智模式', 'B. 设计更好的系统结构', 'C. 预见行为趋势', 'D. 提升效率'],
+  answer: 'D' },
+{ id: 128, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '在冰山模型中，以下哪项不是用于引导思考的问题？',
+  options: ['A. 现在正在发生什么事？', 'B. 过去一段时间以来，是否存在什么趋势或规律？', 'C. 我们应该如何快速解决问题？', 'D. 影响这些趋势的因素有哪些？'],
+  answer: 'C' },
+{ id: 129, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '洞察心智模式的方法有哪些？',
+  options: ['A. 通过持续学习获取新的信息', 'B. 自省和反思', 'C. 与他人深度交流', 'D. 绘制因果回路图'],
+  answer: 'ABC' },
+{ id: 130, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '系统基本模式主要有三个基本组成要素，以下哪一项不是组成要素之一？',
+  options: ['A. 增强回路', 'B. 调节回路', 'C. 时滞', 'D. 平衡点'],
+  answer: 'D' },
+{ id: 131, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '在系统基本模式中，如果"-"的数量为偶数时，那么它是一个什么回路？',
+  options: ['A. 增强回路', 'B. 调节回路', 'C. 正反馈回路', 'D. 负反馈回路'],
+  answer: 'A' },
+{ id: 132, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '系统基本模式中的"饮鸩止渴"描述的是以下哪种情况？',
+  options: ['A. 为解决某个问题，采取了一项长期有效的措施', 'B. 为解决某个问题，采取了一项短期有效的措施，但长期会加剧问题', 'C. 采取的措施没有任何效果', 'D. 问题自然解决，无需采取措施'],
+  answer: 'B' },
+{ id: 133, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '我们可以怎样应对"富者愈富"这种情况？',
+  options: ['A. 尽量增加资源的供应量', 'B. 设立更高的上层目标，引导合作而非竞争', 'C. 改变双方成功的评价标准', 'D. 植入一个调节回路，使局面可控'],
+  answer: 'ABCD' },
+{ id: 134, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪种现象是典型的"恶性竞争"？',
+  options: ['A. 头痛医头，脚痛医脚', 'B. 价格战', 'C. 以牙还牙，以眼还眼', 'D. 新进入者'],
+  answer: 'BC' },
+{ id: 135, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '因果回路图可以用于分析什么？',
+  options: ['A. 任何包含因果关系的系统', 'B. 个人决策过程', 'C. 市场趋势预测', 'D. 个人情感变化'],
+  answer: 'A' },
+{ id: 136, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '描述回路图中的变量时应该注意什么？',
+  options: ['A. 选择关键变量', 'B. 避免歧义', 'C. 避免过度简化', 'D. 使用名词'],
+  answer: 'ABCD' },
+{ id: 137, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在构建因果回路图时，哪些因素是基本组成部分？',
+  options: ['A. 关键变量', 'B. 随机事件', 'C. 因果关系', 'D. 循环回路'],
+  answer: 'ACD' },
+{ id: 138, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '增强回路的特点是什么？',
+  options: ['A. 回路中的-号为奇数', 'B. 回路中的-号为偶数', 'C. 回路中的//号为奇数', 'D. 回路中的变量为偶数'],
+  answer: 'B' },
+{ id: 139, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '时滞在因果回路图中的作用是什么？',
+  options: ['A. 表示随机事件', 'B. 表示预测结果', 'C. 表示外部驱动力', 'D. 提醒读者注意时间延迟造成的影响'],
+  answer: 'D' },
+{ id: 140, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '系统的核心组成部分包括哪些？',
+  options: ['A. 要素', 'B. 关系', 'C. 功能（或目标）'],
+  answer: 'ABC' },
+{ id: 141, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '培养系统思维时可以遵循哪些步骤？',
+  options: ['A. 找问题', 'B. 找原因', 'C. 找结果', 'D. 找关系'],
+  answer: 'ABCD' },
+{ id: 142, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '采用系统思维可以帮助我们做什么？',
+  options: ['A. 分析系统的构成部分', 'B. 探究系统构成部分之间的关联', 'C. 找到解决系统问题的关键策略', 'D. 避免长期规划'],
+  answer: 'ABC' },
+{ id: 143, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下关于动态思考的说法，哪些是正确的？',
+  options: ['A. 看到变化而非静止的状态', 'B. 看到事件的因果关联是环形互动的', 'C. 着眼于未来可能带来的变化', 'D. 从现象深入到问题背后的深层原因'],
+  answer: 'ABC' },
+{ id: 144, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下哪些工具可以辅助我们进行深入思考？',
+  options: ['A. 鱼骨图', 'B. SWOT分析', 'C. 5Why法', 'D. 多重流程图'],
+  answer: 'AC' },
+{ id: 145, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '复盘的四个关键阶段是什么？',
+  options: ['A. 计划-执行-检查-行动', 'B. 系统扫描-回顾历程-分析原因-总结经验', 'C. 目标设定-过程监控-结果评估-反馈调整'],
+  answer: 'B' },
+{ id: 146, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '以下哪个工具不是分析原因阶段可以使用的工具？',
+  options: ['A. 逻辑树', 'B. 鱼骨图', 'C. 5Why法', 'D. 甘特图'],
+  answer: 'D' },
+{ id: 147, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在复盘的"分析原因"阶段，团队成员可能遇到哪些挑战？',
+  options: ['A. 认知边界的限制', 'B. 人情的限制', 'C. 缺乏有效工具', 'D. 信息不足'],
+  answer: 'AB' },
+{ id: 148, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '管理者如何处理团队成员在复盘时的沉默？',
+  options: ['A. 设计研讨流程', 'B. 鼓励成员分享', 'C. 让资历较浅的成员先分享', 'D. 忽略沉默继续进行'],
+  answer: 'ABC' },
+{ id: 149, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '管理者如何帮助团队成员从内因视角分析问题？',
+  options: ['A. 制定找内外因的规则', 'B. 提问引导团队反思', 'C. 忽略外因直接找内因', 'D. 让团队成员从影响圈的三个维度思考'],
+  answer: 'ABD' },
+{ id: 150, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '使用时间轴工具时，第一步应该做什么？',
+  options: ['A. 标注起点和终点', 'B. 标注重要节点', 'C. 分享所见所听所做', 'D. 回顾当时心情'],
+  answer: 'A' },
+{ id: 151, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '推理阶梯工具主要用于回顾什么？',
+  options: ['A. 决策过程', 'B. 项目全过程', 'C. 舆情事件处理', 'D. 校园路演活动效果'],
+  answer: 'A' },
+{ id: 152, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '以下哪一项工具不能用于回顾历程？',
+  options: ['A. 事实看板', 'B. 目标扫描', 'C. 推理阶梯', 'D. 时间轴'],
+  answer: 'B' },
+{ id: 153, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在使用事实看板时，左侧看板应该包含哪些类型的信息？',
+  options: ['A. 发生过的事实', 'B. 收集到的数据', 'C. 个人的主观感受', 'D. 个人的判断'],
+  answer: 'AB' },
+{ id: 154, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在时间轴工具的使用中，以下哪些步骤是正确的？',
+  options: ['A. 标注起点和终点', 'B. 标注重要节点', 'C. 分享所见所听所做', 'D. 立即分析原因'],
+  answer: 'ABC' },
+{ id: 155, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在复盘的系统扫描阶段，评判标准可能是什么？',
+  options: ['A. 一个有清晰实现路径的目标体系', 'B. 一套多维度的标准', 'C. 一种预期的状态', 'D. 团队成员的主观意见'],
+  answer: 'ABC' },
+{ id: 156, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '使用目标扫描工具时不涉及以下哪项？',
+  options: ['A. 总体目标', 'B. 目标的实现路径', 'C. 过程性指标', 'D. 团队成员的个人感受'],
+  answer: 'D' },
+{ id: 157, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '标准扫描工具适用于以下哪种情况？',
+  options: ['A. 复盘的事件已经设立了清晰的目标体系', 'B. 复盘的事件很难设定量化目标体系', 'C. 复盘的事件不能梳理出评价标准'],
+  answer: 'B' },
+{ id: 158, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '以下事件中，哪些适合运用状态扫描进行复盘？',
+  options: ['A. 一次技术故障', 'B. 一次客户投诉', 'C. 一个创新的项目', 'D. 上季度的销售业绩'],
+  answer: 'ABC' },
+{ id: 159, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '在复盘过程中，如果缺少目标实现路径和过程指标，可以采用以下哪些方式弥补？',
+  options: ['A. 参考行业或公司其他团队的平均水平', 'B. 与团队上一阶段数据进行对比', 'C. 依靠感觉决定结果好坏'],
+  answer: 'AB' },
+{ id: 160, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: '经验问题清单中，员工工作方法层面的问题主要关注什么？',
+  options: ['A. 管理者的角色', 'B. 员工的工作效率和质量', 'C. 项目的整体进度', 'D. 团队的协作方式'],
+  answer: 'B' },
+{ id: 161, section: 2, secName: '管理能力提升', type: 'multi', score: 10,
+  question: 'PIE框架中，包含以下哪些内容？',
+  options: ['A. 最大的收获', 'B. 经验的复用', 'C. 最想尝试的行动', 'D. 过往正确的想法或做法'],
+  answer: 'ACD' },
+{ id: 162, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: 'PIE框架可以用于解决管理者复盘中的哪种诉求？',
+  options: ['A. 项目风险管理', 'B. 个人成长总结', 'C. 团队绩效评估', 'D. 团队行动计划的制定'],
+  answer: 'B' },
+{ id: 163, section: 2, secName: '管理能力提升', type: 'single', score: 10,
+  question: '管理者想通过复盘提炼经验，并将经验转化成日后的行动指南，可以使用以下哪个工具？',
+  options: ['A. 经验问题清单', 'B. 团队行动计划', 'C. 个人成长总结'],
+  answer: 'A' },
+
+// ===== 章节3：新媒体与品牌（题库.docx - 86-99题后半部分 + 题库2.docx）=====
+{ id: 201, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '当今时代媒介的主要特点是什么？',
+  options: ['A. 去中心化、去中介化、去杠杆化', 'B. 去中介化、去时空化、去情境化', 'C. 去中心化、去中介话、去时空化', 'D. 去中心化、去时空化、去边界化'],
+  answer: 'C' },
+{ id: 202, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '一三五原则中，"一"指什么？',
+  options: ['A. 以内容为核心', 'B. 以视频为核心', 'C. 以人物为核心', 'D. 以展现形式为核心'],
+  answer: 'A' },
+{ id: 203, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '平台型传媒主要分为哪几类？',
+  options: ['A. 资讯类', 'B. 娱乐类', 'C. 垂直类', 'D. 社交类'],
+  answer: 'ABCD' },
+{ id: 204, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '新媒体4.0时代，是以什么传播方式为核心的？',
+  options: ['A. 文字', 'B. 图片', 'C. 短视频', 'D. 直播'],
+  answer: 'D' },
+{ id: 205, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '传媒变化形成的商业模式包含哪些？',
+  options: ['A. 国家资源型', 'B. 平台型', 'C. 头部产品', 'D. 人物'],
+  answer: 'ABCD' },
+{ id: 206, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '企业的"一品三牌"具体指什么？',
+  options: ['A. 企业品牌、人物品牌、产品品牌', 'B. 企业品牌、人物品牌、商品品牌', 'C. 企业品牌、人物品牌、消费品品牌', 'D. 企业品牌、形象品牌、产品品牌'],
+  answer: 'A' },
+{ id: 207, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '树立人物品牌的5关键词是什么？',
+  options: ['A. 魂、道、法、人、器', 'B. 心、道、法、术、器', 'C. 心、道、法、人、器', 'D. 魂、道、法、术、器'],
+  answer: 'D' },
+{ id: 208, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '树立人物品牌的操作步骤包含哪些？',
+  options: ['A. 找定位、贴标签', 'B. 练内功、做内容', 'C. 调结构、变思维', 'D. 建圈层、多元化变现'],
+  answer: 'ABD' },
+{ id: 209, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '练内功需要修练哪些关键要素？',
+  options: ['A. 型、色、质', 'B. 形、色、器', 'C. 型、色、气、质', 'D. 形、色、器、质'],
+  answer: 'C' },
+{ id: 210, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '新媒体做内容的关键是什么？',
+  options: ['A. 创造话题', 'B. 建立连接', 'C. 多点共鸣', 'D. 赢得好感'],
+  answer: 'ABCD' },
+{ id: 211, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '借热点的关键是什么？',
+  options: ['A. 专业文献线', 'B. 社会热点线', 'C. 年节假日线', 'D. 品牌主题线'],
+  answer: 'BCD' },
+{ id: 212, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '在节日线中，春节的关键打点在哪里？',
+  options: ['A. 启程', 'B. 回家', 'C. 追忆', 'D. 活力'],
+  answer: 'B' },
+{ id: 213, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '社会热点线的核心关键在哪里？',
+  options: ['A. 节奏', 'B. 凭和借', 'C. 时效性', 'D. 顺序'],
+  answer: 'C' },
+{ id: 214, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '以下关于品牌主题线表述错误的是？',
+  options: ['A. 品牌主题线可以和年节假日线结合使用', 'B. 品牌主题线只能单独使用', 'C. 用好品牌主题线，企业一定要有自己品牌的核心关键词', 'D. 品牌主题线可以和社会热点线结合使用'],
+  answer: 'B' },
+{ id: 215, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '品牌借热点的关键是什么？',
+  options: ['A. 顺序、节奏、年节假日线', 'B. 社会热点线、节奏、凭和借', 'C. 顺序、节奏、凭和借', 'D. 顺序、节奏、品牌主题线'],
+  answer: 'C' },
+{ id: 216, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '数字化时代，客户关系最核心的是什么？',
+  options: ['A. 产品和客户之间的关系', 'B. 客户和客户之间的关系', 'C. 企业和客户之间的关系', 'D. 品牌和客户之间的关系'],
+  answer: 'B' },
+{ id: 217, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '数字化时代，客户关系的载体主要是什么？',
+  options: ['A. 品牌宣传', 'B. CRM系统', 'C. 产品APP', 'D. 用户社群'],
+  answer: 'D' },
+{ id: 218, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '品牌与用户的关系包含了哪些维度？',
+  options: ['A. 产品和客户', 'B. 企业和客户', 'C. 产品和产品', 'D. 客户和客户'],
+  answer: 'ABD' },
+{ id: 219, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下哪些定义了数字化时代的关系战略？',
+  options: ['A. 相互关系', 'B. 相融关系', 'C. 客户关系驱动', 'D. 利益共同体'],
+  answer: 'BC' },
+{ id: 220, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '打造线上用户社群的关键是什么？',
+  options: ['A. 建立社群的目的是"利他"', 'B. 社群必须给用户提供真正的价值', 'C. 社群属于用户拥有', 'D. 社群要有有效的社交联结'],
+  answer: 'ABCD' },
+{ id: 221, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下哪些属于工业化时代人们对于品牌的普遍认知？',
+  options: ['A. 品牌印象', 'B. 记忆结构', 'C. 品牌形体', 'D. 品牌含义'],
+  answer: 'ABCD' },
+{ id: 222, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '到以下哪种情感层次有助于企业构建"超品牌"？',
+  options: ['A. 信任', 'B. 赞赏', 'C. 喜爱', 'D. 敬仰'],
+  answer: 'D' },
+{ id: 223, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '以下对数字化时代的价值战略的描述不正确的是？',
+  options: ['A. 它包含产品价值、服务价值和体验价值三方面', 'B. 它需要给品牌注入思想和精神内涵', 'C. 数字化时代的用户价值载体从产品过渡到了服务与体验', 'D. 它是激发用户情感的基础'],
+  answer: 'B' },
+{ id: 224, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '以下对数字化时代的文化战略描述正确的是？',
+  options: ['A. 主要聚焦在以广告的形式进行品牌独特卖点或定位', 'B. 主要聚焦在品牌故事的创作和传播', 'C. 它只包含产品表达、品牌故事和企业故事这三种形态', 'D. 它是在产品表达、品牌故事和企业故事三种形态上给品牌注入思想和精神内涵'],
+  answer: 'D' },
+{ id: 225, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下对数字化时代的关系战略描述正确的有？',
+  options: ['A. 关系战略就是客服和运营部门进行的以销售为目标的用户关系管理', 'B. 关键的入手点是要让品牌成为用户伙伴', 'C. 关系战略的目的是帮助用户与用户之间建立深层的关联', 'D. 关系战略的作用在于放大用户情感和品牌能量'],
+  answer: 'BCD' },
+{ id: 226, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '品牌战略的核心是什么？',
+  options: ['A. 价值战略', 'B. 关系战略', 'C. 文化战略', 'D. 技术战略'],
+  answer: 'A' },
+{ id: 227, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '企业如果想嵌入数字化，但不准备在内部流程上做出大的调整，可以先从哪一步切入？',
+  options: ['A. 从用户旅程数字化切入', 'B. 从数字化服务切入', 'C. 从构建全渠道切入', 'D. 从产品智能化升级切入'],
+  answer: 'B' },
+{ id: 228, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '数字化时代，品牌价值的主要载体包含了什么？',
+  options: ['A. 产品', 'B. 内容', 'C. 服务', 'D. 体验'],
+  answer: 'ABCD' },
+{ id: 229, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '高质量的数字化体验具备哪些特质？',
+  options: ['A. 全渠道', 'B. 个性化', 'C. 互动式', 'D. 沉浸式'],
+  answer: 'ABCD' },
+{ id: 230, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下哪些产品数字化处于初级阶段？',
+  options: ['A. 通过技术手段帮助产品嵌入数字化', 'B. 打造持续输送价值流的"用户界面"', 'C. 给物理世界的产品打造虚拟世界的拷贝', 'D. 打造具有智能决策功能的产品'],
+  answer: 'AB' },
+{ id: 231, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下哪些是数字化时代用户对品牌的需求？',
+  options: ['A. 互动性', 'B. 社交性', 'C. 意义化', 'D. 人格化'],
+  answer: 'ABCD' },
+{ id: 232, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: 'C端品牌的内容营销不包含以下哪项内容？',
+  options: ['A. 新价值观', 'B. 人格化内容', 'C. 娱乐型内容', 'D. 权威性内容'],
+  answer: 'D' },
+{ id: 233, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下对中层品牌人格化的描述正确的有？',
+  options: ['A. 它就是给抽象品牌赋予人物或动物的具体形象', 'B. 它包含虚拟动画IP', 'C. 它包含真实人物IP', 'D. "网红"是中层品牌人格化的一种表现'],
+  answer: 'BCD' },
+{ id: 234, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: 'B端品牌在赋能型内容和权威性内容两个方面的做法可以参考以下哪些方式？',
+  options: ['A. 在线课堂和公开讲座', 'B. 行业白皮书和分析报告', 'C. 行业标准和资格认证', 'D. 提供娱乐大众的趣味性内容'],
+  answer: 'ABC' },
+{ id: 235, section: 3, secName: '新媒体与品牌', type: 'multi', score: 10,
+  question: '以下对分享机制的描述正确的有？',
+  options: ['A. 设计分享机制的关键在于明确内容中所承载的"社交价值"', 'B. 设计分享机制时不需要明确内容中所承载的"社交价值"', 'C. 它可以让用户既有动机，也有方法和手段快捷方便地启动社交网络', 'D. 它能促使企业把"传播"变为"交流"，增进与用户之间的情感'],
+  answer: 'ACD' },
+{ id: 236, section: 3, secName: '新媒体与品牌', type: 'single', score: 10,
+  question: '经营问题清单中，管理层面的问题不包括以下哪类？',
+  options: ['A. 数据、要求、标准类', 'B. 资源、流程、工具类', 'C. 个人情绪管理类', 'D. 人员匹配类'],
+  answer: 'C' },
+
+// ===== 章节4：AI与数字化（题库2.docx）=====
+{ id: 301, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '农业农村部正式发布生猪产能综合调控实施方案(2026年修订)，将全国能繁母猪正常保有量控制在()万头左右',
+  options: ['A. 3650', 'B. 3750', 'C. 3850', 'D. 3950'],
+  answer: 'B' },
+{ id: 302, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '农业强国政策对"链主企业"的核心责任是()？',
+  options: ['A. 垄断产业链利润', 'B. 整合全链条资源+建立联农带农机制', 'C. 主导政府补贴分配', 'D. 限制中小企业发展'],
+  answer: 'B' },
+{ id: 303, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '农业强国政策对"经营规模"的倾向是()？',
+  options: ['A. 规模适中', 'B. 超大集约化', 'C. 分散小农优先', 'D. 无明确导向'],
+  answer: 'A' },
+{ id: 304, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '农业强国是指：',
+  options: ['A. 供给保障强', 'B. 科技装备强', 'C. 经营体系强', 'D. 产业韧性强', 'E. 竞争能力强'],
+  answer: 'ABCDE' },
+{ id: 305, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '《加快建设农业强国规划》政策发布单位()？',
+  options: ['A. 国务院单独发布', 'B. 国家农业农村部', 'C. 中共中央与国务院联合发布', 'D. 国家发改委'],
+  answer: 'C' },
+{ id: 306, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '集团提出强化大幅增加研发投入理念，确保2026年集团研发投入达()。',
+  options: ['A. 0.7%', 'B. 1%', 'C. 2%', 'D. 3%'],
+  answer: 'B' },
+{ id: 307, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '以下哪一项不属于课程中提到的"核心启示"？',
+  options: ['A. 团队重构：AI工具替代传统团队协作模式', 'B. 效率革命：一个人+AI工具实现团队级产出', 'C. 人才标准：从个人能力+工具使用转向团队规模', 'D. 组织变革：扁平化、高效化成为新趋势'],
+  answer: 'C' },
+{ id: 308, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '"碳基人"与"硅基员工"的关系是？',
+  options: ['A. 互相替代，零和博弈', 'B. 互补而非替代，碳基定方向，硅基提效率', 'C. 硅基完全主导，碳基只做辅助', 'D. 碳基主导，硅基完全被淘汰'],
+  answer: 'B' },
+{ id: 309, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '以下关于领导力的说法，哪一项是错误的？',
+  options: ['A. 人领导人，依赖职位权力与层级管控', 'B. 人领导机器人，依赖专家与参照权力', 'C. 传统领导力基于经验直觉与有限信息进行决策', 'D. AI时代领导力，7×24小时工作模式，信息在层级中缓慢流动'],
+  answer: 'D' },
+{ id: 310, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '在碳硅三层架构中，硅基群体主要负责？',
+  options: ['A. 战略决策', 'B. 价值判断', 'C. 执行、分析、劳作', 'D. 伦理把关'],
+  answer: 'C' },
+{ id: 311, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '硅基人不包括以下哪项核心能力？',
+  options: ['A. 完美记忆', 'B. 成熟规划', 'C. 情感共情', 'D. 自主决策'],
+  answer: 'C' },
+{ id: 312, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '以下哪项不属于深度学习能提升的能力？',
+  options: ['A. 函数表示能力', 'B. 特征表示能力', 'C. 概念抽象能力', 'D. 物理直觉能力'],
+  answer: 'D' },
+{ id: 313, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: 'AI Agent（智能体）最核心的定位是？',
+  options: ['A. 聊天机器人', 'B. 任务执行者/数字员工', 'C. 搜索引擎', 'D. 数据存储工具'],
+  answer: 'B' },
+{ id: 314, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '大语言模型的本质可以概括为？',
+  options: ['A. 图像识别+特征提取', 'B. 概率预测+词语接龙', 'C. 逻辑推理+符号运算', 'D. 数据分类+模式匹配'],
+  answer: 'B' },
+{ id: 315, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '按照层级关系，范围最大的是？',
+  options: ['A. 人工智能', 'B. 机器学习', 'C. 深度学习', 'D. 大语言模型'],
+  answer: 'A' },
+{ id: 316, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '人工智能早期主流的流派是？',
+  options: ['A. 数据驱动', 'B. 规则驱动', 'C. 模型驱动', 'D. 算法驱动'],
+  answer: 'B' },
+{ id: 317, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '人工智能正式诞生于哪一年？',
+  options: ['A. 1946年', 'B. 1956年', 'C. 1966年', 'D. 1982年'],
+  answer: 'B' },
+{ id: 318, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '评估大模型应用是否成功的基本标准，包含以下哪些维度？',
+  options: ['A. 任务完成准确率', 'B. 响应速度与延迟', 'C. 成本效益(token消耗与产出价值比)', 'D. 用户满意度与采纳率', 'E. 与现有工作流的融合程度', 'F. 安全合规性'],
+  answer: 'ABCDEF' },
+{ id: 319, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: 'AGI的落地除了技术本身，还需考虑哪些维度？',
+  options: ['A. 领导力', 'B. 组织能力', 'C. 业务流程重构', 'D. 战略定位', 'E. 文化'],
+  answer: 'ABCDE' },
+{ id: 320, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '企业在决定选择生成式AI还是传统AI时，提出了三个关键判断问题。以下哪个属于其中之一？',
+  options: ['A. 模型参数量是否足够大', 'B. 问题空间是"开放的"还是"已定义清楚的"', 'C. 是否需要GPU算力支撑', 'D. 部署周期是否紧迫'],
+  answer: 'B' },
+{ id: 321, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '"真正释放AI价值的关键，不在技术，而在()"，这体现了什么样的核心观点？',
+  options: ['A. 算力', 'B. 人才', 'C. 流程与系统设计', 'D. 数据'],
+  answer: 'C' },
+{ id: 322, section: 4, secName: 'AI与数字化', type: 'single', score: 5,
+  question: '在AI落地的场景选择中，建议企业优先从哪个象限切入？',
+  options: ['A. 高价值+低可行性', 'B. 低价值+高可行性', 'C. 高价值+高可行性', 'D. 低价值+低可行性'],
+  answer: 'C' },
+{ id: 323, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从美的研学有关内容来看，数字化转型覆盖()',
+  options: ['A. 研发', 'B. 制造', 'C. 营销', 'D. 服务'],
+  answer: 'ABCD' },
+{ id: 324, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从美的研学有关内容来看，数字营销套件能实现()',
+  options: ['A. 渠道在线化', 'B. 用户精细化运营', 'C. 订单可视化', 'D. 业财一体化'],
+  answer: 'ABCD' },
+{ id: 325, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从美的研学有关内容来看，企业数字化转型带来的效率提升体现在()',
+  options: ['A. 库存降低', 'B. 交期缩短', 'C. 质量提升', 'D. 人工成本下降'],
+  answer: 'ABCD' },
+{ id: 326, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从系统思维课程内容来看，以下哪些工具可以辅助我们进行深入思考？',
+  options: ['A. 鱼骨图', 'B. SWOT分析', 'C. 5Why法', 'D. 多重流程图'],
+  answer: 'AC' },
+{ id: 327, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从系统思维课程内容来看，以下关于动态思考的说法，哪些是正确的？',
+  options: ['A. 看到变化而非静止的状态', 'B. 看到事件的因果关联是环形互动的', 'C. 着眼于未来可能带来的变化', 'D. 从现象深入到问题背后的深层原因'],
+  answer: 'ABC' },
+{ id: 328, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从系统思维课程内容来看，采用系统思维可以帮助我们做什么？',
+  options: ['A. 分析系统的构成部分', 'B. 探究系统构成部分之间的关联', 'C. 找到解决系统问题的关键策略', 'D. 避免长期规划'],
+  answer: 'ABC' },
+{ id: 329, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从系统思维课程内容来看，培养系统思维时可以遵循哪些步骤？',
+  options: ['A. 找问题', 'B. 找原因', 'C. 找结果', 'D. 找关系'],
+  answer: 'ABCD' },
+{ id: 330, section: 4, secName: 'AI与数字化', type: 'multi', score: 5,
+  question: '从系统思维课程内容来看，系统的核心组成部分包括哪些？',
+  options: ['A. 要素', 'B. 关系', 'C. 功能（或目标）'],
+  answer: 'ABC' }
+];
+
+// ===== 全局状态 =====
+let currentQuizzes = [];
+let currentIndex = 0;
+let selectedOptions = [];
+let results = []; // 'correct' | 'wrong' | 'skipped'
+let previousQuizzes = []; // 上一轮题库（用于错题再练后恢复）
+let previousResults = [];
+let isReviewMode = false;
+let quizAnswered = false;
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('totalCount').textContent = QUIZZES.length;
+
+  // 渲染章节列表
+  const sections = {};
+  QUIZZES.forEach(q => {
+    if (!sections[q.secName]) sections[q.secName] = 0;
+    sections[q.secName]++;
+  });
+
+  const listEl = document.getElementById('sectionList');
+  listEl.innerHTML = '<h3>📚 题目分类</h3>' +
+    Object.entries(sections).map(([name, count]) => `
+      <div class="section-item" onclick="filterSection('${name}')">
+        <span class="si-name">${name}</span>
+        <span class="si-count">${count}题 ▸</span>
+      </div>
+    `).join('');
+
+  // 开关样式
+  ['toggleShuffle', 'toggleReview'].forEach(id => {
+    const el = document.getElementById(id);
+    const input = el.previousElementSibling;
+    el.addEventListener('click', () => {
+      input.checked = !input.checked;
+      el.style.background = input.checked ? '#27ae60' : '#ccc';
+      el.querySelector('span').style.left = input.checked ? '25px' : '3px';
+    });
+  });
+});
+
+// ===== 开始练习 =====
+function startQuiz() {
+  const count = parseInt(document.getElementById('setCount').value) || 20;
+  const shuffle = document.getElementById('setShuffle').checked;
+  isReviewMode = document.getElementById('setReview').checked;
+
+  currentQuizzes = shuffle ? [...QUIZZES].sort(() => Math.random() - 0.5) : [...QUIZZES];
+  if (currentQuizzes.length > count) currentQuizzes = currentQuizzes.slice(0, count);
+
+  currentIndex = 0;
+  results = [];
+  selectedOptions = [];
+  quizAnswered = false;
+  previousQuizzes = [];
+  previousResults = [];
+
+  document.getElementById('startPage').style.display = 'none';
+  document.getElementById('donePage').classList.remove('show');
+  document.getElementById('quizCard').classList.add('show');
+
+  showQuestion();
+}
+
+// ===== 显示题目 =====
+function showQuestion() {
+  const quiz = currentQuizzes[currentIndex];
+  quizAnswered = false;
+  selectedOptions = [];
+
+  document.getElementById('quizNum').textContent = `#${currentIndex + 1}`;
+  document.getElementById('quizType').textContent = quiz.type === 'multi' ? '多选题' : '单选题';
+  document.getElementById('quizType').className = 'quiz-type' + (quiz.type === 'multi' ? ' multi' : '');
+  document.getElementById('quizScore').textContent = quiz.score + '分';
+  document.getElementById('quizQuestion').textContent = quiz.question;
+
+  // 更新进度
+  document.getElementById('progressText').textContent = `${currentIndex + 1} / ${currentQuizzes.length}`;
+  const pct = ((currentIndex) / currentQuizzes.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const correct = results.filter(r => r === 'correct').length;
+  const total = results.filter(r => r !== undefined).length;
+  const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+  document.getElementById('scoreText').textContent = `正确率 ${rate}%`;
+
+  // 渲染选项
+  const optsEl = document.getElementById('options');
+  optsEl.innerHTML = quiz.options.map((opt, i) => {
+    const label = opt.charAt(0);
+    return `<div class="option" data-value="${label}" onclick="selectOption('${label}')">
+      <span class="opt-label">${label}</span>
+      <span>${opt.substring(3)}</span>
+    </div>`;
+  }).join('');
+
+  // 答案区
+  document.getElementById('answerSection').classList.remove('show');
+  document.getElementById('nextBtn').disabled = true;
+  // 单选题：自动显示确认按钮；多选题：保持隐藏
+  document.getElementById('submitBtn').style.display = quiz.type === 'single' ? 'inline-block' : 'inline-block';
+  document.getElementById('submitBtn').disabled = true;
+
+  // 如果是背题模式，自动显示答案
+  if (isReviewMode) {
+    setTimeout(() => {
+      showAnswer(quiz);
+    }, 300);
+  }
+
+  // 渲染导航
+  renderNav();
+}
+
+// ===== 选择选项 =====
+function selectOption(label) {
+  if (quizAnswered) return;
+  const quiz = currentQuizzes[currentIndex];
+
+  if (quiz.type === 'single') {
+    selectedOptions = [label];
+  } else {
+    const idx = selectedOptions.indexOf(label);
+    if (idx >= 0) {
+      selectedOptions.splice(idx, 1);
+    } else {
+      selectedOptions.push(label);
+    }
+    selectedOptions.sort();
+  }
+
+  // 更新UI
+  document.querySelectorAll('.option').forEach(el => {
+    el.classList.remove('selected');
+    if (selectedOptions.includes(el.dataset.value)) {
+      el.classList.add('selected');
+    }
+  });
+
+  // 单选题：选择后自动显示答案
+  if (quiz.type === 'single' && selectedOptions.length > 0) {
+    setTimeout(() => showAnswer(quiz), 200);
+  } else {
+    document.getElementById('submitBtn').disabled = selectedOptions.length === 0;
+  }
+}
+
+// ===== 提交答案 =====
+function submitAnswer() {
+  if (quizAnswered || selectedOptions.length === 0) return;
+  showAnswer(currentQuizzes[currentIndex]);
+}
+
+function showAnswer(quiz) {
+  quizAnswered = true;
+  const userAns = selectedOptions.join('');
+  const correctAns = quiz.answer;
+  const isCorrect = userAns === correctAns;
+
+  results[currentIndex] = isCorrect ? 'correct' : 'wrong';
+
+  // 标记选项
+  document.querySelectorAll('.option').forEach(el => {
+    el.classList.add('disabled');
+    if (correctAns.includes(el.dataset.value)) {
+      el.classList.add('correct');
+    }
+    if (selectedOptions.includes(el.dataset.value) && !correctAns.includes(el.dataset.value)) {
+      el.classList.add('wrong');
+    }
+  });
+
+  // 显示答案区
+  const ansEl = document.getElementById('answerSection');
+  ansEl.classList.add('show');
+  document.getElementById('yourAnswer').innerHTML =
+    `你的答案：<strong style="color:${isCorrect ? 'var(--success)' : 'var(--error)'}">${userAns || '未作答'}</strong>`;
+  document.getElementById('correctAnswer').textContent =
+    `正确答案：${correctAns}` + (isCorrect ? ' ✓' : ' ✗');
+
+  document.getElementById('nextBtn').disabled = false;
+  document.getElementById('submitBtn').style.display = 'none';
+
+  // 更新正确率
+  const correct = results.filter(r => r === 'correct').length;
+  const total = results.filter(r => r !== undefined).length;
+  const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+  document.getElementById('scoreText').textContent = `正确率 ${rate}%`;
+
+  renderNav();
+}
+
+// ===== 下一题 =====
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= currentQuizzes.length) {
+    showDone();
+    return;
+  }
+  showQuestion();
+}
+
+// ===== 跳过 =====
+function skipQuestion() {
+  results[currentIndex] = 'skipped';
+  currentIndex++;
+  if (currentIndex >= currentQuizzes.length) {
+    showDone();
+    return;
+  }
+  showQuestion();
+}
+
+// ===== 导航点击 =====
+function goToQuestion(idx) {
+  currentIndex = idx;
+  showQuestion();
+}
+
+// ===== 渲染导航 =====
+function renderNav() {
+  const navEl = document.getElementById('navRow');
+  navEl.innerHTML = currentQuizzes.map((_, i) => {
+    let cls = 'nav-chip';
+    if (i === currentIndex) cls += ' current';
+    else if (results[i] === 'correct') cls += ' done';
+    else if (results[i] === 'wrong') cls += ' wrong';
+    else if (results[i] === 'skipped') cls += ' skipped';
+    return `<span class="${cls}" onclick="goToQuestion(${i})">${i + 1}</span>`;
+  }).join('');
+}
+
+// ===== 完成页 =====
+function showDone() {
+  document.getElementById('quizCard').classList.remove('show');
+  document.getElementById('donePage').classList.add('show');
+
+  const correct = results.filter(r => r === 'correct').length;
+  const wrong = results.filter(r => r === 'wrong').length;
+  const skipped = results.filter(r => r === 'skipped').length;
+  const total = results.length;
+  const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  document.getElementById('doneTotal').textContent = total;
+  document.getElementById('doneCorrect').textContent = correct;
+  document.getElementById('doneWrong').textContent = wrong;
+  document.getElementById('doneSub').textContent = `正确率 ${rate}% | 正确${correct}道 错误${wrong}道 跳过${skipped}道`;
+
+  // 显示/隐藏错题再练按钮
+  const retryBtn = document.getElementById('retryWrongBtn');
+  retryBtn.style.display = wrong > 0 ? 'inline-block' : 'none';
+}
+
+// ===== 重新开始 =====
+function restartQuiz() {
+  if (previousQuizzes.length > 0) {
+    // 从错题再练返回，恢复上一轮
+    currentQuizzes = previousQuizzes;
+    results = [...previousResults];
+    previousQuizzes = [];
+    previousResults = [];
+  }
+  currentIndex = 0;
+  results = results.map(() => undefined); // 重置结果但保留题库
+  selectedOptions = [];
+  quizAnswered = false;
+
+  document.getElementById('donePage').classList.remove('show');
+  document.getElementById('quizCard').classList.add('show');
+
+  showQuestion();
+}
+
+// ===== 返回首页 =====
+function backToStart() {
+  document.getElementById('donePage').classList.remove('show');
+  document.getElementById('quizCard').classList.remove('show');
+  document.getElementById('startPage').style.display = 'block';
+}
+
+// ===== 错题再练 =====
+function retryWrongQuestions() {
+  // 收集本轮错题
+  const wrongQuizzes = currentQuizzes.filter((_, i) => results[i] === 'wrong');
+  if (wrongQuizzes.length === 0) return;
+
+  // 保存当前题库和结果
+  previousQuizzes = currentQuizzes;
+  previousResults = [...results];
+
+  // 设置新题库
+  currentQuizzes = wrongQuizzes;
+  results = new Array(wrongQuizzes.length);
+  currentIndex = 0;
+
+  // 隐藏完成页，显示练习区
+  document.getElementById('donePage').classList.remove('show');
+  document.getElementById('quizCard').classList.add('show');
+  document.getElementById('quizCard').classList.add('show');
+
+  showQuestion();
+}
+
+// ===== 按章节筛选 =====
+function filterSection(name) {
+  currentQuizzes = QUIZZES.filter(q => q.secName === name);
+  const count = parseInt(document.getElementById('setCount').value) || 20;
+  if (currentQuizzes.length > count) currentQuizzes = currentQuizzes.slice(0, count);
+  if (!document.getElementById('setShuffle').checked) {
+    // 保持顺序
+  }
+  document.getElementById('setCount').value = Math.min(currentQuizzes.length, 50);
+  startQuiz();
+}
+</script>
+</body>
+</html>
